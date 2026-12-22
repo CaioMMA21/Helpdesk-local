@@ -1,0 +1,10 @@
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      SEED_PASSWORD: ${SEED_PASSWORD:-trocar123}
+    volumes: ["dados:/app/data"]
+    restart: unless-stopped
+volumes:
+  dados:

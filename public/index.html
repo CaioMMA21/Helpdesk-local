@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Central de Suporte</title>
+<style>
+:root{--bg:#f3f5f6;--card:#fff;--tx:#17282d;--mut:#5d7076;--ln:#dde4e6;--nav:#10363d;--ac:#0b7a75;--red:#b83227;--amb:#8a5a00;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1719;--card:#172326;--tx:#e6eeef;--mut:#9bb0b5;--ln:#2a3b40;--nav:#0a2328;--ac:#2a9d94;--red:#ff8a7e;--amb:#f0bd5a;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:14px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:6px;padding:.55rem .75rem}
+textarea{width:100%;min-height:6rem;resize:vertical}button{cursor:pointer}
+.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+form{display:grid;gap:.75rem}
+#login{max-width:22rem;margin:12vh auto;background:var(--card);padding:2rem;border:1px solid var(--ln);border-top:4px solid var(--ac);border-radius:8px}
+h1,h2{margin:0;line-height:1.25}h1{font-size:1.35rem}h2{font-size:1.1rem}
+#app{display:grid;grid-template-columns:13rem 1fr;min-height:100vh}
+nav{background:var(--nav);color:#fff;padding:1rem .75rem;display:flex;flex-direction:column;gap:.25rem}
+nav button{background:none;border:0;color:#cfe0e2;text-align:left;display:flex;justify-content:space-between}
+nav button.on{background:#ffffff1f;color:#fff;font-weight:600}
+#avatar{position:fixed;right:1rem;bottom:1rem;width:3.5rem;height:3.5rem;border-radius:50%;padding:0;overflow:hidden;background:var(--ac);color:#fff;font-size:1.3rem;box-shadow:0 2px 10px #0006;z-index:5}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.5rem}legend{margin-bottom:.35rem}
+fieldset label{flex:1;position:relative;cursor:pointer}fieldset input{position:absolute;opacity:0}
+fieldset span{display:block;text-align:center;white-space:nowrap;padding:.55rem;border:1px solid var(--ln);border-radius:6px}
+fieldset :checked+span{border-color:var(--ac);background:var(--ac);color:#fff}fieldset :focus-visible+span{outline:2px solid var(--tx)}
+img{width:100%;height:100%;object-fit:cover}
+main{padding:1.25rem;min-width:0}
+header{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}header h1{margin-right:auto}
+#kpis{display:flex;flex-wrap:wrap;background:var(--card);border:1px solid var(--ln);border-radius:8px;margin:1rem 0}
+#kpis div{flex:1;min-width:9rem;padding:.8rem 1rem;color:var(--mut)}#kpis b{display:block;font-size:1.6rem;color:var(--tx)}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--ln);border-radius:8px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{text-align:left;padding:.7rem 1rem;border-bottom:1px solid var(--ln)}th{color:var(--mut);font-weight:600}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--bg)}
+.tag{display:inline-block;padding:0 .55rem;border-radius:99px;border:1px solid currentColor;font-size:12px}
+.critica,.ruim{color:var(--red)}.alta,.aberto{color:var(--amb)}.em_atendimento,.ok{color:var(--ac)}.baixa,.media,.resolvido,.fechado{color:var(--mut)}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:8px;width:min(34rem,94vw);padding:1.25rem}
+dialog::backdrop{background:#0008}
+#det{margin:0 0 0 auto;height:100%;max-height:100%;border-radius:0}
+.msg{border:1px solid var(--ln);border-radius:8px;padding:.6rem .8rem;margin:.6rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
+small{color:var(--mut)}.acoes{display:flex;gap:.5rem;flex-wrap:wrap;margin:.75rem 0}
+#toast{position:fixed;bottom:1rem;left:50%;translate:-50%;background:var(--nav);color:#fff;border:0;border-radius:6px;padding:.7rem 1rem;margin:0;inset:auto auto 1rem 50%}
+@media(max-width:700px){#app{grid-template-columns:1fr}nav{flex-direction:row;overflow-x:auto}}
+</style></head><body>
+<form id="login"><h1>Central de Suporte</h1><small>Entre para abrir e acompanhar chamados.</small>
+<input name="email" type="email" placeholder="E-mail" aria-label="E-mail" required>
+<input name="senha" type="password" placeholder="Senha" aria-label="Senha" required><button class="pri">Entrar</button></form>
+<div id="app" hidden>
+<nav><h2>Suporte</h2><div id="views" style="display:contents"></div><button id="gerir">Usuários</button></nav>
+<main><header><h1 id="titulo"></h1><input id="busca" type="search" placeholder="Buscar por título ou solicitante" aria-label="Buscar">
+<button id="csv">Exportar CSV</button><button class="pri" id="abrirNovo">Novo chamado</button></header>
+<div id="kpis"></div>
+<div class="wrap"><table><thead><tr><th>ID</th><th>Assunto</th><th>Solicitante</th><th>Categoria</th><th>Prioridade</th><th>Status</th><th>SLA</th></tr></thead><tbody id="lista"></tbody></table></div></main></div>
+<dialog id="dlgNovo"><form id="novo"><h2>Novo chamado</h2><input name="titulo" placeholder="Assunto" aria-label="Assunto" required maxlength="120">
+<textarea name="descricao" placeholder="O que aconteceu?" aria-label="Descrição" required></textarea>
+<select name="categoria_id" aria-label="Categoria"></select>
+<fieldset><legend>Quem é afetado?</legend><label><input type="radio" name="impacto" value="eu" checked><span>Só eu</span></label><label><input type="radio" name="impacto" value="setor"><span>Minha equipe</span></label><label><input type="radio" name="impacto" value="empresa"><span>A empresa toda</span></label></fieldset>
+<fieldset><legend>Você consegue trabalhar?</legend><label><input type="radio" name="bloqueio" value="nao" checked><span>Sim</span></label><label><input type="radio" name="bloqueio" value="parcial"><span>Em parte</span></label><label><input type="radio" name="bloqueio" value="total"><span>Não</span></label></fieldset>
+<fieldset><legend>Há outra forma de fazer a tarefa?</legend><label><input type="radio" name="contorno" value="nao" checked><span>Não</span></label><label><input type="radio" name="contorno" value="sim"><span>Sim</span></label></fieldset>
+
+<div class="acoes"><button class="pri">Abrir chamado</button><button type="button" onclick="dlgNovo.close()">Cancelar</button></div></form></dialog>
+<dialog id="det"></dialog>
+<button id="avatar" hidden aria-label="Meu perfil"></button>
+<dialog id="dlgPerfil"><form id="perfil"><h2>Meu perfil</h2><small id="quem"></small>
+<label>Nome<br><input name="nome" required></label><label>Foto<br><input id="foto" type="file" accept="image/*"></label>
+<input name="atual" type="password" placeholder="Senha atual (só para trocar)"><input name="nova" type="password" placeholder="Nova senha">
+<div class="acoes"><button class="pri">Salvar perfil</button><button type="button" onclick="dlgPerfil.close()">Fechar</button><button type="button" id="sair">Sair e trocar de usuário</button></div></form></dialog>
+<dialog id="dlgUsers"><h2>Usuários e grupos</h2><div id="users"></div>
+<form id="novoUser"><h2>Novo usuário</h2><input name="nome" placeholder="Nome" required><input name="email" type="email" placeholder="E-mail" required>
+<input name="senha" type="password" placeholder="Senha (8 ou mais)" required minlength="8"><select name="papel"></select>
+<div class="acoes"><button class="pri">Criar usuário</button><button type="button" onclick="dlgUsers.close()">Fechar</button></div></form></dialog>
+<div id="toast" popover="manual"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const NOMES = { aberto:'Aberto', em_atendimento:'Em atendimento', resolvido:'Resolvido', fechado:'Fechado', baixa:'Baixa', media:'Média', alta:'Alta', critica:'Crítica', abertura:'abriu o chamado', status:'mudou o status', prioridade:'reclassificou' };
+const PROX = { aberto:['em_atendimento','resolvido'], em_atendimento:['resolvido'], resolvido:['fechado','em_atendimento'], fechado:[] };
+let token, eu, fotoNova = '', dados = [], view = 'todos';
+
+function avisar(t) { const a = $('#toast'); a.textContent = t; a.hidePopover(); a.showPopover(); clearTimeout(a.t); a.t = setTimeout(() => a.hidePopover(), 3500); }
+async function api(url, method = 'GET', body) {
+  const r = await fetch('/api/' + url, { method, body: body && JSON.stringify(body), headers: { 'Content-Type':'application/json', Authorization:'Bearer ' + token } });
+  if (!r.ok) { const e = (await r.json().catch(() => ({}))).erro || 'Não foi possível concluir. Tente de novo.'; avisar(e); throw new Error(e); }
+  return url.endsWith('.csv') ? r.blob() : r.json();
+}
+function el(tag, texto = '', props = {}, ...filhos) { const n = Object.assign(document.createElement(tag), { textContent: texto }, props); n.append(...filhos); return n; }
+const tag = (v) => el('span', NOMES[v], { className:'tag ' + v });
+const aberto = (c) => c.status === 'aberto' || c.status === 'em_atendimento';
+const estourou = (c) => c.resposta_estourada || c.resolucao_estourada;
+const tempo = (m) => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+const sla = (c) => estourou(c) ? el('span', 'Estourado', { className:'ruim' }) : el('span', aberto(c) ? 'Vence em ' + tempo(c.sla_resolucao - c.resolucao_min) : 'No prazo', { className:'ok' });
+const VIEWS = { todos:['Todos', () => true], aberto:['Abertos', (c) => c.status === 'aberto'], atend:['Em atendimento', (c) => c.status === 'em_atendimento'], risco:['SLA estourado', (c) => aberto(c) && estourou(c)], feitos:['Resolvidos', (c) => !aberto(c)] };
+
+function desenhar() {
+  $('#views').replaceChildren(...Object.entries(VIEWS).map(([k, [nome, f]]) =>
+    el('button', '', { className: k === view ? 'on' : '', onclick: () => { view = k; desenhar(); } }, el('span', nome), el('span', dados.filter(f).length))));
+  $('#titulo').textContent = VIEWS[view][0];
+  const pct = dados.length ? Math.round(100 * dados.filter((c) => !estourou(c)).length / dados.length) + '%' : 'Sem dados';
+  $('#kpis').replaceChildren(...[['Em aberto', dados.filter(aberto).length], ['SLA estourado na fila', dados.filter(VIEWS.risco[1]).length], ['Dentro do SLA', pct]]
+    .map(([n, v]) => el('div', n, {}, el('b', v))));
+  const q = $('#busca').value.toLowerCase();
+  const linhas = dados.filter(VIEWS[view][1]).filter((c) => (c.titulo + c.solicitante).toLowerCase().includes(q)).map((c) =>
+    el('tr', '', { onclick: () => detalhe(c.id), tabIndex: 0, onkeydown: (e) => { if (e.key === 'Enter') detalhe(c.id); } },
+      ...['#' + c.id, c.titulo, c.solicitante, c.categoria, tag(c.prioridade), tag(c.status), sla(c)].map((v) => el('td', '', {}, v))));
+  $('#lista').replaceChildren(...(linhas.length ? linhas : [el('tr', '', {}, el('td', 'Nenhum chamado nesta visão.', { colSpan: 7 }))]));
+}
+async function listar() { dados = await api('chamados'); desenhar(); }
+
+async function detalhe(id) {
+  const c = await api('chamados/' + id), d = $('#det');
+  const acoes = el('div', '', { className:'acoes' });
+  if (eu.permissoes.includes('classificar')) acoes.append(el('select', '', { ariaLabel:'Prioridade', onchange: async (e) => { await api(`chamados/${id}/prioridade`, 'PATCH', { prioridade: e.target.value }); await listar(); detalhe(id); } },
+    ...['baixa','media','alta','critica'].map((p) => new Option('Prioridade ' + NOMES[p], p, false, p === c.prioridade))));
+  if (eu.permissoes.includes('atender')) acoes.append(...PROX[c.status].map((s) => el('button', 'Mover para ' + NOMES[s], { onclick: async () => { await api('chamados/' + id, 'PATCH', { status: s }); await listar(); detalhe(id); } })));
+  const resposta = el('textarea', '', { placeholder:'Escreva uma resposta', ariaLabel:'Resposta' });
+  const enviar = el('button', 'Enviar resposta', { className:'pri', onclick: async () => {
+    if (!resposta.value.trim()) return avisar('Escreva a resposta antes de enviar.');
+    await api(`chamados/${id}/comentarios`, 'POST', { texto: resposta.value }); await listar(); detalhe(id);
+  } });
+  d.replaceChildren(el('button', 'Fechar painel', { onclick: () => d.close() }), el('h2', `#${c.id} ${c.titulo}`),
+    el('div', '', { className:'acoes' }, tag(c.status), tag(c.prioridade), sla(c)),
+    el('small', `${c.solicitante} · ${c.categoria} · Técnico: ${c.tecnico || 'não atribuído'}`), acoes,
+    el('div', c.descricao, { className:'msg' }),
+    ...c.historico.map((h) => {
+      const quem = `${h.nome}, ${new Date(h.criado_em).toLocaleString('pt-BR')}`;
+      if (h.acao === 'comentario') return el('div', h.detalhe, { className:'msg' }, el('br'), el('small', quem));
+      const mudanca = (h.detalhe || '').split(' > ').map((s) => NOMES[s] || s).join(' para ');
+      return el('div', '', {}, el('small', `${quem}: ${NOMES[h.acao]} ${mudanca}`));
+    }));
+  if (c.status !== 'fechado') d.append(resposta, el('div', '', { className:'acoes' }, enviar));
+  if (!d.open) d.showModal();
+}
+
+$('#login').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await api('login', 'POST', Object.fromEntries(new FormData(e.target)));
+  token = r.token; e.target.reset();
+  mostrar(await api('eu'));
+  $('#login').hidden = true; $('#app').hidden = false; $('#avatar').hidden = false;
+  $('[name=categoria_id]').replaceChildren(...(await api('categorias')).map((k) => new Option(k.nome, k.id)));
+  listar();
+};
+$('#novo').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('chamados', 'POST', Object.fromEntries(new FormData(e.target)));
+  e.target.reset(); $('#dlgNovo').close(); await listar(); avisar('Chamado aberto.');
+};
+$('#abrirNovo').onclick = () => $('#dlgNovo').showModal();
+$('#busca').oninput = desenhar;
+function mostrar(u) {
+  eu = u; fotoNova = '';
+  $('#avatar').replaceChildren(u.foto ? el('img', '', { src: u.foto, alt: '' }) : u.nome[0]);
+  $('#quem').textContent = `${u.email} · ${u.grupo}`;
+  $('#csv').hidden = !u.permissoes.includes('relatorios');
+  $('#gerir').hidden = !u.permissoes.includes('usuarios');
+}
+$('#avatar').onclick = () => { $('#perfil').reset(); $('#perfil [name=nome]').value = eu.nome; $('#dlgPerfil').showModal(); };
+$('#foto').onchange = async (e) => {
+  const img = await createImageBitmap(e.target.files[0]), lado = Math.min(img.width, img.height);
+  const cv = el('canvas', '', { width: 128, height: 128 });
+  cv.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 128, 128);
+  fotoNova = cv.toDataURL('image/jpeg', 0.8);
+};
+$('#perfil').onsubmit = async (e) => {
+  e.preventDefault();
+  mostrar(await api('eu', 'PATCH', { ...Object.fromEntries(new FormData(e.target)), foto: fotoNova }));
+  $('#dlgPerfil').close(); avisar('Perfil salvo.'); listar();
+};
+$('#sair').onclick = async () => { await api('sair', 'POST'); location.reload(); };
+async function usuarios() {
+  const grupos = await api('grupos'), opcoes = (atual) => Object.entries(grupos).map(([k, g]) => new Option(g.nome, k, false, k === atual));
+  $('#novoUser [name=papel]').replaceChildren(...opcoes('colaborador'));
+  $('#users').replaceChildren(...(await api('usuarios')).map((u) => el('div', '', { className:'acoes' }, el('span', `${u.nome} (${u.email})`),
+    el('select', '', { disabled: u.id === eu.id, onchange: async (e) => { await api('usuarios/' + u.id, 'PATCH', { papel: e.target.value }); avisar('Grupo alterado.'); } }, ...opcoes(u.papel)))));
+}
+$('#gerir').onclick = async () => { await usuarios(); $('#dlgUsers').showModal(); };
+$('#novoUser').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('usuarios', 'POST', Object.fromEntries(new FormData(e.target)));
+  e.target.reset(); await usuarios();
+};
+$('#csv').onclick = async () => el('a', '', { href: URL.createObjectURL(await api('relatorios/sla.csv')), download:'sla.csv' }).click();
+</script></body></html>
